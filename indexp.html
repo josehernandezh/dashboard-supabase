@@ -1,0 +1,1054 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventario Físico | Cuadre</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+
+<style>
+:root {
+    --primary:#2563eb;
+    --dark:#172033;
+    --bg:#f3f5f9;
+    --border:#e2e8f0;
+    --muted:#64748b;
+    --green:#15803d;
+    --red:#dc2626;
+}
+
+* { box-sizing:border-box; }
+
+body {
+    margin:0;
+    font-family:"Segoe UI",Arial,sans-serif;
+    background:var(--bg);
+    color:var(--dark);
+}
+
+header {
+    background:#172033;
+    color:white;
+    padding:24px 32px;
+}
+
+header h1 { margin:0; font-size:25px; }
+header p { margin:7px 0 0; color:#cbd5e1; font-size:13px; }
+
+.container {
+    max-width:1700px;
+    margin:auto;
+    padding:25px;
+}
+
+.panel {
+    background:white;
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:20px;
+    margin-bottom:20px;
+    box-shadow:0 2px 8px rgba(0,0,0,.03);
+}
+
+.panel-title {
+    font-size:16px;
+    font-weight:700;
+    margin-bottom:15px;
+}
+
+.file-area {
+    display:flex;
+    align-items:center;
+    gap:15px;
+    flex-wrap:wrap;
+}
+
+input[type=file] { display:none; }
+
+.file-button {
+    background:var(--primary);
+    color:white;
+    padding:12px 20px;
+    border-radius:7px;
+    cursor:pointer;
+    font-weight:600;
+    font-size:14px;
+}
+
+#fileName,#status {
+    color:var(--muted);
+    font-size:13px;
+}
+
+#status { margin-top:14px; }
+.status-success { color:var(--green)!important; }
+.status-error { color:var(--red)!important; }
+
+.metrics {
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:15px;
+    margin-bottom:20px;
+}
+
+.metric {
+    background:white;
+    border:1px solid var(--border);
+    border-radius:11px;
+    padding:19px;
+}
+
+.metric-label {
+    color:var(--muted);
+    font-size:12px;
+    margin-bottom:9px;
+}
+
+.metric-value {
+    font-size:25px;
+    font-weight:750;
+}
+
+.mode-buttons {
+    display:flex;
+    gap:10px;
+    margin-bottom:18px;
+    flex-wrap:wrap;
+}
+
+.mode-button {
+    padding:11px 22px;
+    border:1px solid var(--border);
+    border-radius:7px;
+    background:#f8fafc;
+    cursor:pointer;
+    font-weight:700;
+    color:#475569;
+}
+
+.mode-button.active {
+    background:var(--primary);
+    color:white;
+    border-color:var(--primary);
+}
+
+.mode-description {
+    background:#eff6ff;
+    color:#1e40af;
+    padding:12px;
+    border-radius:7px;
+    font-size:13px;
+    margin-bottom:15px;
+}
+
+.filters {
+    display:grid;
+    grid-template-columns:2fr 1fr 1fr 1fr auto;
+    gap:12px;
+    align-items:end;
+}
+
+.field label {
+    display:block;
+    font-size:12px;
+    font-weight:650;
+    margin-bottom:7px;
+    color:#475569;
+}
+
+.field input,.field select {
+    width:100%;
+    padding:11px;
+    border:1px solid var(--border);
+    border-radius:7px;
+    background:white;
+    font-size:13px;
+}
+
+.clear-button {
+    border:1px solid var(--border);
+    background:#f8fafc;
+    padding:11px 16px;
+    border-radius:7px;
+    cursor:pointer;
+    font-weight:600;
+}
+
+.table-info {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    margin-bottom:13px;
+    flex-wrap:wrap;
+}
+
+.table-info span {
+    font-size:13px;
+    color:var(--muted);
+}
+
+.table-wrapper {
+    width:100%;
+    overflow-x:auto;
+    border:1px solid var(--border);
+    border-radius:8px;
+}
+
+table {
+    width:100%;
+    border-collapse:collapse;
+    min-width:1100px;
+    font-size:12px;
+}
+
+thead { background:#f1f5f9; }
+
+th {
+    text-align:left;
+    padding:13px 11px;
+    color:#475569;
+    white-space:nowrap;
+}
+
+td {
+    padding:12px 11px;
+    border-top:1px solid #edf0f4;
+    white-space:nowrap;
+}
+
+tbody tr:hover { background:#f8fafc; }
+
+.numeric {
+    text-align:right;
+    font-weight:700;
+}
+
+.badge {
+    padding:5px 9px;
+    border-radius:20px;
+    font-size:11px;
+    font-weight:700;
+    display:inline-block;
+}
+
+.badge-ok { background:#dcfce7; color:#166534; }
+.badge-short { background:#fee2e2; color:#991b1b; }
+.badge-extra { background:#dbeafe; color:#1e40af; }
+.badge-none { background:#f1f5f9; color:#64748b; }
+
+.difference-negative { color:var(--red); }
+.difference-positive { color:var(--green); }
+
+.empty {
+    text-align:center;
+    padding:45px 20px;
+    color:var(--muted);
+}
+
+footer {
+    text-align:center;
+    padding:20px;
+    color:var(--muted);
+    font-size:11px;
+}
+
+@media(max-width:950px) {
+    .metrics { grid-template-columns:repeat(2,1fr); }
+    .filters { grid-template-columns:repeat(2,1fr); }
+}
+
+@media(max-width:550px) {
+    .container { padding:12px; }
+    .metrics { gap:8px; }
+    .metric { padding:13px; }
+    .metric-value { font-size:20px; }
+    .filters { grid-template-columns:1fr; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Inventario Físico</h1>
+    <p>Consulta, análisis y cuadre de inventario</p>
+</header>
+
+<div class="container">
+
+    <section class="panel">
+        <div class="panel-title">Base de datos</div>
+
+        <div class="file-area">
+            <label class="file-button" for="databaseFile">
+                Seleccionar base de datos
+            </label>
+
+            <input type="file" id="databaseFile" accept=".db,.sqlite,.sqlite3">
+
+            <span id="fileName">Ningún archivo seleccionado</span>
+        </div>
+
+        <div id="status">
+            Selecciona InventarioFisico.db para comenzar.
+        </div>
+    </section>
+
+    <section class="metrics">
+        <div class="metric">
+            <div class="metric-label">Materiales</div>
+            <div class="metric-value" id="totalMaterials">0</div>
+        </div>
+
+        <div class="metric">
+            <div class="metric-label">Registros de conteo</div>
+            <div class="metric-value" id="totalRecords">0</div>
+        </div>
+
+        <div class="metric">
+            <div class="metric-label">Cantidad física total</div>
+            <div class="metric-value" id="totalPhysical">0</div>
+        </div>
+
+        <div class="metric">
+            <div class="metric-label">Conteo actual</div>
+            <div class="metric-value" id="currentCount">0</div>
+        </div>
+    </section>
+
+    <section class="panel">
+
+        <div class="panel-title">Modo de consulta</div>
+
+        <div class="mode-buttons">
+            <button class="mode-button active" id="detailButton">
+                Detalle
+            </button>
+
+            <button class="mode-button" id="reconcileButton">
+                Cuadrar inventario
+            </button>
+        </div>
+
+        <div class="mode-description" id="modeDescription">
+            Detalle: muestra cada registro individual de conteo, incluyendo pallet y DateCode.
+        </div>
+
+        <div class="filters">
+
+            <div class="field">
+                <label>Buscar material</label>
+                <input type="text" id="search"
+                    placeholder="Material, descripción, Flex PN, MPN o ubicación...">
+            </div>
+
+            <div class="field" id="countField">
+                <label>Número de conteo</label>
+                <select id="countFilter">
+                    <option value="">Todos los conteos</option>
+                </select>
+            </div>
+
+            <div class="field" id="dateFromField">
+                <label>Fecha desde</label>
+                <input type="date" id="dateFrom">
+            </div>
+
+            <div class="field" id="dateToField">
+                <label>Fecha hasta</label>
+                <input type="date" id="dateTo">
+            </div>
+
+            <button class="clear-button" id="clearFilters">
+                Limpiar
+            </button>
+
+        </div>
+    </section>
+
+    <section class="panel">
+
+        <div class="table-info">
+            <div class="panel-title" style="margin:0" id="tableTitle">
+                Detalle del inventario
+            </div>
+
+            <span id="resultCount">0 registros</span>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead id="tableHead"></thead>
+                <tbody id="inventoryBody">
+                    <tr>
+                        <td class="empty">
+                            Selecciona una base de datos para visualizar información.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </section>
+
+</div>
+
+<footer>
+    Inventario físico · Consulta de solo lectura
+</footer>
+
+<script>
+
+let SQL = null;
+let database = null;
+
+let allRecords = [];
+let displayRecords = [];
+let currentMode = "detail";
+
+async function initializeSQL() {
+    try {
+        SQL = await initSqlJs({
+            locateFile: file =>
+                "https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/" + file
+        });
+    } catch(error) {
+        setStatus("Error cargando SQL.js: " + error.message, "error");
+    }
+}
+
+function setStatus(message, type = "") {
+    const element = document.getElementById("status");
+    element.textContent = message;
+    element.className =
+        type === "success" ? "status-success" :
+        type === "error" ? "status-error" : "";
+}
+
+function parseQuantity(value) {
+    if (value === null || value === undefined || value === "") return 0;
+
+    let text = String(value).trim().replace(/\s/g, "");
+
+    if (text.includes(",") && text.includes(".")) {
+        if (text.lastIndexOf(",") > text.lastIndexOf(".")) {
+            text = text.replace(/\./g, "").replace(",", ".");
+        } else {
+            text = text.replace(/,/g, "");
+        }
+    } else if (text.includes(",")) {
+        const parts = text.split(",");
+
+        if (parts.length === 2 && parts[1].length !== 3) {
+            text = text.replace(",", ".");
+        } else {
+            text = text.replace(/,/g, "");
+        }
+    }
+
+    const number = Number(text);
+    return Number.isFinite(number) ? number : 0;
+}
+
+function formatNumber(value) {
+    return Number(value || 0).toLocaleString("es-MX", {
+        maximumFractionDigits: 3
+    });
+}
+
+function convertDate(value) {
+    if (value === null || value === undefined || value === "") return null;
+
+    let date;
+
+    if (typeof value === "number" || /^\d+$/.test(String(value))) {
+        const number = Number(value);
+
+        if (number > 621355968000000000) {
+            date = new Date(
+                (number - 621355968000000000) / 10000
+            );
+        } else if (number > 100000000000) {
+            date = new Date(number);
+        } else if (number > 1000000000) {
+            date = new Date(number * 1000);
+        }
+    } else {
+        date = new Date(value);
+    }
+
+    return date && !isNaN(date.getTime()) ? date : null;
+}
+
+function formatDate(value) {
+    const date = convertDate(value);
+
+    if (!date) return "—";
+
+    return date.toLocaleString("es-MX", {
+        year:"numeric",
+        month:"2-digit",
+        day:"2-digit",
+        hour:"2-digit",
+        minute:"2-digit"
+    });
+}
+
+function dateForFilter(value) {
+    const date = convertDate(value);
+    if (!date) return "";
+
+    const year = date.getFullYear();
+    const month = String(date.getMonth()+1).padStart(2,"0");
+    const day = String(date.getDate()).padStart(2,"0");
+
+    return `${year}-${month}-${day}`;
+}
+
+function destinationName(value) {
+    if (!value) return "—";
+
+    const normalized = String(value).trim().toUpperCase();
+
+    if (normalized === "Y") return "Inventronics";
+    if (normalized === "N") return "DAWAY";
+
+    return value;
+}
+
+function hasColumn(tableName, columnName) {
+    const result = database.exec(`PRAGMA table_info("${tableName}")`);
+
+    if (!result.length) return false;
+
+    return result[0].values.some(row =>
+        String(row[1]).toLowerCase() === columnName.toLowerCase()
+    );
+}
+
+// Seleccionar archivo SQLite
+document.getElementById("databaseFile")
+.addEventListener("change", async function(event) {
+
+    const file = event.target.files[0];
+    if (!file) return;
+
+    document.getElementById("fileName").textContent = file.name;
+
+    try {
+        if (!SQL) await initializeSQL();
+
+        if (!SQL) throw new Error("No se pudo inicializar SQLite.");
+
+        const buffer = await file.arrayBuffer();
+
+        if (database) database.close();
+
+        database = new SQL.Database(new Uint8Array(buffer));
+
+        loadDatabase();
+
+        setStatus("Base de datos cargada correctamente.", "success");
+
+    } catch(error) {
+        console.error(error);
+        setStatus("Error al abrir la base de datos: " + error.message, "error");
+    }
+});
+
+function loadDatabase() {
+
+    allRecords = [];
+
+    const hasDestination = hasColumn("Inventario", "ToUseInventronics");
+
+    const destinationSQL = hasDestination
+        ? "i.ToUseInventronics AS ToUseInventronics"
+        : "NULL AS ToUseInventronics";
+
+    const query = `
+        SELECT
+            i.Id AS InventoryId,
+            i.Location,
+            i.Material,
+            i.Description,
+            i.FlexPN,
+            i.MPN,
+            i.QuantitySAP,
+            ${destinationSQL},
+            i.FoundIn,
+
+            c.Id AS ConteoId,
+            c.NumeroConteo,
+            c.QuantityCounted,
+            c.PalletNumber,
+            c.DateCode,
+            c.DateRegistered
+
+        FROM Inventario i
+
+        LEFT JOIN Conteos c
+            ON c.InventarioId = i.Id
+
+        ORDER BY c.Id DESC, i.Material ASC
+    `;
+
+    const result = database.exec(query);
+
+    if (result.length) {
+        const columns = result[0].columns;
+
+        allRecords = result[0].values.map(row => {
+            const record = {};
+
+            columns.forEach((column,index) => {
+                record[column] = row[index];
+            });
+
+            return record;
+        });
+    }
+
+    let currentCount = 0;
+
+    const control = database.exec(`
+        SELECT NumeroConteoActual
+        FROM ControlConteo
+        WHERE Id = 1
+    `);
+
+    if (control.length && control[0].values.length) {
+        currentCount = control[0].values[0][0] || 0;
+    }
+
+    document.getElementById("currentCount").textContent =
+        formatNumber(currentCount);
+
+    populateCountFilter();
+    applyFilters();
+}
+
+// Opciones de conteo
+function populateCountFilter() {
+
+    const select = document.getElementById("countFilter");
+
+    select.innerHTML = '<option value="">Todos los conteos</option>';
+
+    const counts = [...new Set(
+        allRecords
+            .map(x => x.NumeroConteo)
+            .filter(x => x !== null && x !== undefined)
+    )].sort((a,b) => Number(b)-Number(a));
+
+    counts.forEach(count => {
+        const option = document.createElement("option");
+        option.value = count;
+        option.textContent = "Conteo " + count;
+        select.appendChild(option);
+    });
+}
+
+// Cambiar modo
+function setMode(mode) {
+
+    currentMode = mode;
+
+    const isReconcile = mode === "reconcile";
+
+    document.getElementById("detailButton").classList.toggle(
+        "active", !isReconcile
+    );
+
+    document.getElementById("reconcileButton").classList.toggle(
+        "active", isReconcile
+    );
+
+    // En el modo Cuadrar desaparecen los filtros de fecha y conteo.
+    document.getElementById("countField").style.display =
+        isReconcile ? "none" : "block";
+
+    document.getElementById("dateFromField").style.display =
+        isReconcile ? "none" : "block";
+
+    document.getElementById("dateToField").style.display =
+        isReconcile ? "none" : "block";
+
+    document.getElementById("modeDescription").textContent =
+        isReconcile
+        ? "Cuadre: suma todos los registros físicos de cada material, de todos los conteos y fechas, y compara el total contra SAP."
+        : "Detalle: muestra cada registro individual de conteo, incluyendo pallet y DateCode.";
+
+    document.getElementById("tableTitle").textContent =
+        isReconcile ? "Cuadre general de inventario" : "Detalle del inventario";
+
+    applyFilters();
+}
+
+document.getElementById("detailButton")
+    .addEventListener("click", () => setMode("detail"));
+
+document.getElementById("reconcileButton")
+    .addEventListener("click", () => setMode("reconcile"));
+
+// Filtrar y preparar datos
+function applyFilters() {
+
+    const search = document.getElementById("search")
+        .value.trim().toLowerCase();
+
+    let records = allRecords.filter(record => {
+
+        const text = [
+            record.Material,
+            record.Description,
+            record.FlexPN,
+            record.MPN,
+            record.Location
+        ].join(" ").toLowerCase();
+
+        return !search || text.includes(search);
+    });
+
+    if (currentMode === "detail") {
+
+        const count = document.getElementById("countFilter").value;
+        const from = document.getElementById("dateFrom").value;
+        const to = document.getElementById("dateTo").value;
+
+        records = records.filter(record => {
+
+            if (count && String(record.NumeroConteo) !== count) {
+                return false;
+            }
+
+            if ((from || to) && !record.DateRegistered) {
+                return false;
+            }
+
+            const date = dateForFilter(record.DateRegistered);
+
+            if (from && (!date || date < from)) return false;
+            if (to && (!date || date > to)) return false;
+
+            return true;
+        });
+
+        displayRecords = records;
+
+        updateMetrics(records, false);
+        renderDetail(records);
+
+    } else {
+
+        // Cuadre: NO se aplican fechas ni número de conteo.
+        // Se suman todas las cantidades físicas por InventoryId.
+        const grouped = new Map();
+
+        records.forEach(record => {
+
+            const id = record.InventoryId;
+
+            if (!grouped.has(id)) {
+                grouped.set(id, {
+                    ...record,
+                    TotalPhysical: 0,
+                    TotalCountRecords: 0,
+                    ConteosIncluidos: new Set()
+                });
+            }
+
+            const item = grouped.get(id);
+
+            if (record.ConteoId !== null) {
+                item.TotalPhysical += parseQuantity(record.QuantityCounted);
+                item.TotalCountRecords++;
+
+                if (record.NumeroConteo !== null) {
+                    item.ConteosIncluidos.add(record.NumeroConteo);
+                }
+            }
+        });
+
+        displayRecords = Array.from(grouped.values());
+
+        updateMetrics(displayRecords, true);
+        renderReconciliation(displayRecords);
+    }
+}
+
+// Indicadores
+function updateMetrics(records, reconcile) {
+
+    const materials = new Set(records.map(x => x.InventoryId));
+
+    let totalRecords = 0;
+    let physical = 0;
+
+    if (reconcile) {
+        records.forEach(record => {
+            totalRecords += record.TotalCountRecords;
+            physical += record.TotalPhysical;
+        });
+    } else {
+        records.forEach(record => {
+            if (record.ConteoId !== null) {
+                totalRecords++;
+                physical += parseQuantity(record.QuantityCounted);
+            }
+        });
+    }
+
+    document.getElementById("totalMaterials").textContent =
+        formatNumber(materials.size);
+
+    document.getElementById("totalRecords").textContent =
+        formatNumber(totalRecords);
+
+    document.getElementById("totalPhysical").textContent =
+        formatNumber(physical);
+
+    document.getElementById("resultCount").textContent =
+        records.length + (reconcile ? " materiales" : " registros");
+}
+
+// Preparar encabezados
+function setHeaders(headers) {
+
+    const thead = document.getElementById("tableHead");
+    thead.replaceChildren();
+
+    const tr = document.createElement("tr");
+
+    headers.forEach(header => {
+        const th = document.createElement("th");
+        th.textContent = header;
+        tr.appendChild(th);
+    });
+
+    thead.appendChild(tr);
+}
+
+// Crear celda
+function addCell(tr, value, options = {}) {
+
+    const td = document.createElement("td");
+
+    if (options.numeric) td.classList.add("numeric");
+
+    if (options.difference !== undefined) {
+        if (options.difference < 0) {
+            td.classList.add("difference-negative");
+        } else if (options.difference > 0) {
+            td.classList.add("difference-positive");
+        }
+    }
+
+    if (options.badge) {
+        const span = document.createElement("span");
+        span.className = "badge " + options.badge;
+        span.textContent = value;
+        td.appendChild(span);
+    } else {
+        td.textContent =
+            value === null || value === undefined || value === ""
+            ? "—"
+            : String(value);
+    }
+
+    tr.appendChild(td);
+}
+
+// Estado del cuadre
+function getStatus(difference, hasCount) {
+
+    if (!hasCount) {
+        return { text:"Sin conteo", badge:"badge-none" };
+    }
+
+    if (Math.abs(difference) < 0.000001) {
+        return { text:"Cuadrado", badge:"badge-ok" };
+    }
+
+    if (difference < 0) {
+        return { text:"Faltante", badge:"badge-short" };
+    }
+
+    return { text:"Sobrante", badge:"badge-extra" };
+}
+
+// Tabla de detalle
+function renderDetail(records) {
+
+    setHeaders([
+        "Fecha","Conteo","Ubicación","Material","Descripción",
+        "Flex PN","MPN","Cantidad SAP","Cantidad física",
+        "Diferencia","Estado","Pallet","DateCode",
+        "Material para","Encontrado en"
+    ]);
+
+    const tbody = document.getElementById("inventoryBody");
+    tbody.replaceChildren();
+
+    if (!records.length) {
+        showEmpty(tbody, 15);
+        return;
+    }
+
+    records.forEach(record => {
+
+        const sap = parseQuantity(record.QuantitySAP);
+
+        const hasCount = record.ConteoId !== null;
+
+        const physical = hasCount
+            ? parseQuantity(record.QuantityCounted)
+            : null;
+
+        const difference = physical === null
+            ? null
+            : physical - sap;
+
+        const status = getStatus(difference, hasCount);
+
+        const tr = document.createElement("tr");
+
+        addCell(tr, formatDate(record.DateRegistered));
+        addCell(tr, record.NumeroConteo);
+        addCell(tr, record.Location);
+        addCell(tr, record.Material);
+        addCell(tr, record.Description);
+        addCell(tr, record.FlexPN);
+        addCell(tr, record.MPN);
+        addCell(tr, formatNumber(sap), {numeric:true});
+        addCell(tr, physical === null ? "—" : formatNumber(physical), {numeric:true});
+
+        addCell(tr,
+            difference === null ? "—" : formatNumber(difference),
+            {numeric:true, difference:difference}
+        );
+
+        addCell(tr, status.text, {badge:status.badge});
+        addCell(tr, record.PalletNumber);
+        addCell(tr, record.DateCode);
+        addCell(tr, destinationName(record.ToUseInventronics));
+        addCell(tr, record.FoundIn);
+
+        tbody.appendChild(tr);
+    });
+}
+
+// Tabla de cuadre
+function renderReconciliation(records) {
+
+    setHeaders([
+        "Ubicación",
+        "Material",
+        "Descripción",
+        "Flex PN",
+        "MPN",
+        "Cantidad SAP",
+        "Total físico",
+        "Diferencia",
+        "Estado",
+        "Registros sumados",
+        "Conteos incluidos",
+        "Material para",
+        "Encontrado en"
+    ]);
+
+    const tbody = document.getElementById("inventoryBody");
+    tbody.replaceChildren();
+
+    if (!records.length) {
+        showEmpty(tbody, 13);
+        return;
+    }
+
+    records.forEach(record => {
+
+        const sap = parseQuantity(record.QuantitySAP);
+        const physical = record.TotalPhysical;
+
+        // Diferencia = suma física - SAP
+        const difference = physical - sap;
+
+        const hasCount = record.TotalCountRecords > 0;
+        const status = getStatus(difference, hasCount);
+
+        const tr = document.createElement("tr");
+
+        addCell(tr, record.Location);
+        addCell(tr, record.Material);
+        addCell(tr, record.Description);
+        addCell(tr, record.FlexPN);
+        addCell(tr, record.MPN);
+        addCell(tr, formatNumber(sap), {numeric:true});
+        addCell(tr, formatNumber(physical), {numeric:true});
+
+        addCell(tr, formatNumber(difference), {
+            numeric:true,
+            difference:difference
+        });
+
+        addCell(tr, status.text, {badge:status.badge});
+        addCell(tr, record.TotalCountRecords);
+
+        addCell(tr,
+            Array.from(record.ConteosIncluidos)
+                .sort((a,b) => Number(a)-Number(b))
+                .join(", ") || "—"
+        );
+
+        addCell(tr, destinationName(record.ToUseInventronics));
+        addCell(tr, record.FoundIn);
+
+        tbody.appendChild(tr);
+    });
+}
+
+function showEmpty(tbody, columns) {
+
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+
+    td.colSpan = columns;
+    td.className = "empty";
+    td.textContent = "No hay registros que coincidan con la búsqueda.";
+
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+}
+
+// Eventos de filtros
+document.getElementById("search")
+    .addEventListener("input", applyFilters);
+
+document.getElementById("countFilter")
+    .addEventListener("change", applyFilters);
+
+document.getElementById("dateFrom")
+    .addEventListener("change", applyFilters);
+
+document.getElementById("dateTo")
+    .addEventListener("change", applyFilters);
+
+document.getElementById("clearFilters")
+.addEventListener("click", function() {
+
+    document.getElementById("search").value = "";
+    document.getElementById("countFilter").value = "";
+    document.getElementById("dateFrom").value = "";
+    document.getElementById("dateTo").value = "";
+
+    applyFilters();
+});
+
+initializeSQL();
+
+</script>
+</body>
+</html>
